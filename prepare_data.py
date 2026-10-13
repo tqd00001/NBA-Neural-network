@@ -1,8 +1,14 @@
-from pathlib import Path
-import numpy as np
-import pandas as pd
 
-DATA_DIR = Path("data")
+from pathlib import Path
+import pandas as pd
+import numpy as np
+
+DATA_DIR = Path(
+    "F:/nba_project/NBA-Neural-network/NBA Datasets/historical-nba-data-and-player-box-scores"
+)
+
+TEAM_FILE = DATA_DIR / "TeamStatisticsExtended.csv"
+
 TEAM_FILE = DATA_DIR / "TeamStatisticsExtended.csv"
 PLAYER_FILE = DATA_DIR / "PlayerStatistics.csv"
 

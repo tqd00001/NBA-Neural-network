@@ -1,0 +1,25 @@
+# NBA datasets
+NBA Datasets/
+
+# Python virtual environments
+.venv/
+.venv312/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE settings
+.vscode/
+
+# Environment variables and secrets
+.env
+
+# Keep experiment results and plots tracked
+!experiment1_results.csv
+!experiment1_metrics.png
+!experiment1_usage_vs_outcome.png
