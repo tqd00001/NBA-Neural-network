@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from prepare_data import load_team_games, build_team_features, make_matchups, split_by_season, TEAM_STATS
 from models import train_and_evaluate
 
-DATA_DIR = "data"
+DATA_DIR = "F:/nba_project/NBA-Neural-network/NBA Datasets/historical-nba-data-and-player-box-scores"
 PLAYER_FILE = f"{DATA_DIR}/PlayerStatistics.csv"
 
 def build_star_features(team_df):
