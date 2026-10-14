@@ -14,10 +14,18 @@ from models import train_and_evaluate, train_baselines, paired_logloss_diff
 def build_star_features(team_df):
     """Describe each team's "star" as of the END of each of its games.
 
-    The star after a game is the player (among those who appeared in it) with the highest
-    trailing-10-appearance average minutes. His trailing usage rate and efficiency are
-    returned. These rows still contain that game's own box score, so they must be lagged by
-    one team game before use (see lag_star_features).
+    Star definition: among rotation players (trailing-10 average minutes >= 15), the star is
+    the player with the highest
+
+        score10 = (trailing-10 average points per game) * (trailing-10 average usage rate)
+
+    so he must be both a high scorer AND the focal point of the offense. Minutes are used only
+    as an eligibility filter. His trailing-10 usage rate and efficiency (true shooting %) are
+    returned as the features. Note: points feed into true shooting %, so selecting on points
+    means star_efficiency is not independent of how the star was chosen.
+
+    These rows still contain that game's own box score, so they must be lagged by one team
+    game before use (see lag_star_features).
     """
     players = pd.read_csv(PLAYER_FILE, low_memory=False)
     players["gameDateTimeEst"] = pd.to_datetime(players["gameDateTimeEst"], errors="coerce")
@@ -53,9 +61,14 @@ def build_star_features(team_df):
     players["minutes10"] = g["numMinutes"].transform(lambda s: s.rolling(10, min_periods=3).mean())
     players["usage10"] = g["usage_rate"].transform(lambda s: s.rolling(10, min_periods=3).mean())
     players["efficiency10"] = g["efficiency"].transform(lambda s: s.rolling(10, min_periods=3).mean())
+    players["points10"] = g["points"].transform(lambda s: s.rolling(10, min_periods=3).mean())
+    players["score10"] = players["points10"] * players["usage10"]
 
-    after = (players.dropna(subset=["minutes10"])
-             .sort_values("minutes10", ascending=False)
+    # Rotation filter: ignore players averaging under 15 minutes so garbage-time or
+    # tiny-sample usage spikes cannot be picked as the star.
+    eligible = players.dropna(subset=["score10", "usage10"])
+    eligible = eligible[eligible["minutes10"] >= 15]
+    after = (eligible.sort_values("score10", ascending=False)
              .drop_duplicates(["gameId", "playerteamId"]))
     after = after[["gameId", "playerteamId", "usage10", "efficiency10"]].rename(columns={
         "playerteamId": "teamId", "usage10": "star_usage", "efficiency10": "star_efficiency"})
@@ -137,7 +150,7 @@ def main(n_seeds):
     axes[0].set_ylabel("log loss")
     nn_df[["accuracy", "roc_auc"]].plot(kind="bar", ax=axes[1])
     axes[1].set_title("Accuracy and ROC-AUC")
-    fig.suptitle("Experiment 1: Star usage feature ablation")
+    fig.suptitle("Experiment 1: Star usage feature")
     fig.tight_layout()
     fig.savefig("experiment1_metrics.png", dpi=160)
 
