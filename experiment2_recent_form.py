@@ -13,6 +13,29 @@ from models import train_and_evaluate, train_baselines, paired_logloss_diff
 REFERENCE = "Rolling_10"
 
 
+def exp2_other_metrics_plot(result_df):
+    nn_df = result_df[result_df["kind"] == "NeuralNet"].set_index("feature_method")
+    lr_df = result_df[result_df["kind"] == "LogReg"].set_index("feature_method")
+    base = result_df[result_df["kind"] == "HomeRate"].iloc[0]
+    labels = list(nn_df.index)
+    x = np.arange(len(labels))
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+    for ax, col, title in ((axes[0], "accuracy", "Test accuracy"), (axes[1], "roc_auc", "Test ROC-AUC")):
+        ax.bar(x - 0.2, nn_df[col], 0.4, yerr=nn_df[f"{col}_std"], capsize=3, label="Neural net")
+        ax.bar(x + 0.2, lr_df.loc[labels, col], 0.4, label="Logistic regression")
+        ax.axhline(base[col], color="gray", linestyle="--", label="Home-rate baseline")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=30, ha="right")
+        ax.set_title(title)
+        ax.set_ylabel(col)
+    axes[0].set_ylim(base["accuracy"] - 0.05, nn_df["accuracy"].max() + 0.04)
+    axes[1].set_ylim(0.45, nn_df["roc_auc"].max() + 0.04)
+    axes[0].legend(fontsize=8)
+    fig.suptitle("Experiment 2: Accuracy and ROC-AUC by feature method (error bars = std over seeds)")
+    fig.tight_layout()
+    fig.savefig("experiment2_other_metrics.png", dpi=160)
+
+
 def main(n_seeds):
     seeds = tuple(range(42, 42 + n_seeds))
     team = build_team_features(load_team_games())
@@ -92,10 +115,7 @@ def main(n_seeds):
     fig.tight_layout()
     fig.savefig("experiment2_log_loss.png", dpi=160)
 
-    nn_df[["accuracy", "roc_auc"]].plot(kind="bar", figsize=(10, 5))
-    plt.title("Experiment 2: Accuracy and ROC-AUC by feature method (neural net)")
-    plt.tight_layout()
-    plt.savefig("experiment2_other_metrics.png", dpi=160)
+    exp2_other_metrics_plot(result_df)
     print("Saved experiment2_results.csv, experiment2_paired_diffs.csv and PNG plots.")
 
 

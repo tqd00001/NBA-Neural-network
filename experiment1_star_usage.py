@@ -91,6 +91,51 @@ def lag_star_features(team):
     return team
 
 
+def exp1_metrics_plot(result_df):
+    nn_df = result_df[result_df["kind"] == "NeuralNet"].set_index("model")
+    lr_df = result_df[result_df["kind"] == "LogReg"].set_index("model")
+    base = result_df[result_df["kind"] == "HomeRate"].iloc[0]
+    labels = list(nn_df.index)
+    x = np.arange(len(labels))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5))
+
+    # Log loss: neural net (error bars = std over seeds), logistic regression, baseline line.
+    ax = axes[0]
+    ax.bar(x - 0.2, nn_df["log_loss"], 0.4, yerr=nn_df["log_loss_std"], capsize=4, label="Neural net")
+    ax.bar(x + 0.2, lr_df.loc[labels, "log_loss"], 0.4, label="Logistic regression")
+    ax.axhline(base["log_loss"], color="gray", linestyle="--", label="Home-rate baseline")
+    lo = min(nn_df["log_loss"].min(), lr_df["log_loss"].min()) - 0.02
+    ax.set_ylim(lo, base["log_loss"] + 0.01)
+    ax.set_title("Test log loss (lower is better)")
+    ax.set_ylabel("log loss")
+
+    # Accuracy
+    ax = axes[1]
+    ax.bar(x - 0.2, nn_df["accuracy"], 0.4, yerr=nn_df["accuracy_std"], capsize=4, label="Neural net")
+    ax.bar(x + 0.2, lr_df.loc[labels, "accuracy"], 0.4, label="Logistic regression")
+    ax.axhline(base["accuracy"], color="gray", linestyle="--", label="Home-rate baseline")
+    ax.set_ylim(base["accuracy"] - 0.05, nn_df["accuracy"].max() + 0.04)
+    ax.set_title("Test accuracy")
+    ax.set_ylabel("accuracy")
+
+    # ROC-AUC (baseline is always 0.5: a constant prediction cannot rank games)
+    ax = axes[2]
+    ax.bar(x - 0.2, nn_df["roc_auc"], 0.4, yerr=nn_df["roc_auc_std"], capsize=4, label="Neural net")
+    ax.bar(x + 0.2, lr_df.loc[labels, "roc_auc"], 0.4, label="Logistic regression")
+    ax.axhline(base["roc_auc"], color="gray", linestyle="--", label="Home-rate baseline")
+    ax.set_ylim(0.45, nn_df["roc_auc"].max() + 0.04)
+    ax.set_title("Test ROC-AUC")
+    ax.set_ylabel("AUC")
+
+    for ax in axes:
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=20, ha="right")
+    axes[0].legend(fontsize=8)
+    fig.suptitle("Experiment 1: Star usage feature")
+    fig.tight_layout()
+    fig.savefig("experiment1_metrics.png", dpi=160)
+
+
 def main(n_seeds):
     seeds = tuple(range(42, 42 + n_seeds))
     team = load_team_games()
@@ -143,16 +188,7 @@ def main(n_seeds):
               f"(95% CI {d['ci_low']:+.4f} to {d['ci_high']:+.4f}; negative = star features help)")
     pd.DataFrame(diff_rows).to_csv("experiment1_paired_diffs.csv", index=False)
 
-    nn_df = result_df[result_df["kind"] == "NeuralNet"].set_index("model")
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    nn_df["log_loss"].plot(kind="bar", yerr=nn_df["log_loss_std"], ax=axes[0], capsize=4)
-    axes[0].set_title("Test log loss (lower is better; bars = std over seeds)")
-    axes[0].set_ylabel("log loss")
-    nn_df[["accuracy", "roc_auc"]].plot(kind="bar", ax=axes[1])
-    axes[1].set_title("Accuracy and ROC-AUC")
-    fig.suptitle("Experiment 1: Star usage feature")
-    fig.tight_layout()
-    fig.savefig("experiment1_metrics.png", dpi=160)
+    exp1_metrics_plot(result_df)
 
     # Actual home win rate by bins of the home-minus-away star usage difference (test season).
     _, _, test = split_by_season(games["C_usage_and_efficiency"])
