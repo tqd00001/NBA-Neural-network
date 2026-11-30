@@ -49,3 +49,4 @@ ll = lambda X: -__import__("sklearn.metrics", fromlist=["log_loss"]).log_loss(yt
 lrt = 2 * (ll(Xtr) - ll(Xtr[:, :-1])); pd.DataFrame([{"LRT_stat": lrt, "df": 1, "p_value": chi2.sf(lrt, 1)}]).to_csv("final_exp3_lrt.csv", index=False)
 print("LRT strength feature:", round(lrt, 3), "p =", chi2.sf(lrt, 1))
 for k, df in out.items(): print(f"\n== {k} ==\n{df.round(4).to_string(index=False)}")
+import plots; plots.make_all("final_exp3_nn", "Experiment 3: neural network feature sets (test season)"); plots.make_all("final_exp3_logreg", "Experiment 3: logistic regression feature sets (test season)")

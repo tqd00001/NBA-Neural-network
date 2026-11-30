@@ -38,3 +38,4 @@ probs = {"home_rate_floor": np.full(len(idx), tr_rate), "elo": run_elo(g, K=best
 bal = {"train": y[M["train"]], "val": yv, "test": y[idx]}
 out = report("final_exp1", y[idx], probs, reference="constant_bt", min_gp=te["min_gp"].values, balance=bal)
 for k, df in out.items(): print(f"\n== {k} ==\n{df.round(4).to_string(index=False)}")
+import plots; plots.make_all("final_exp1", "Experiment 1: time-varying vs. constant strength (test season)")

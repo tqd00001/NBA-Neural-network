@@ -55,3 +55,4 @@ if args.show_test_curve:
     tc = [metrics(y[d.index], d.p.values)["log_loss"] for d in (wf(pdm.TEST_SEASON, mode="gp", ell=e, sigma=sigma) for e in ells)]
     ax.plot(ells, tc, "s-", label="test (display only, not used for selection)")
 ax.set_xscale("log"); ax.set_xlabel("GP length-scale (days)"); ax.set_ylabel("log loss"); ax.legend(); fig.tight_layout(); fig.savefig("final_exp2_length_scale.png", dpi=150)
+import plots; plots.make_all("final_exp2", "Experiment 2: smoothing settings (test season)")
